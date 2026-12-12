@@ -172,3 +172,15 @@ Pasada de diseño con el método de [unslop](https://github.com/heydamir/unslop)
   2. El podio y la curva de rating en el ranking y el perfil.
 - **Firma:** la barra de 16 puntos (16 marcas). Aparece en cada partido, en el formulario del score y en la tabla del día (como promedio por partido).
 - **Movimiento:** una sola curva de animación. La entrada se anima solo al cambiar de pantalla, y se respeta `prefers-reduced-motion`.
+
+### v0.3: unslop completo
+
+- **Skill instalado** en `.claude/skills/unslop`. Al abrir una sesión nueva de Claude Code en este repo se puede invocar con `/unslop`.
+- **Revisión de la v0.2** contra `signs.md`: modo pulido, porque solo quedaban señales leves.
+  - Layout de escritorio con barra lateral de 248px, en vez de una columna angosta.
+  - Todos los cambios dicen contra qué se comparan ("vs jornada anterior").
+  - Monoespaciada (JetBrains Mono) para cifras y metadatos.
+  - Sin emoji en la tabla del día.
+  - Título del inicio con la parte del mes atenuada.
+- **Video del antes y después:** `padel-league/unslop-story/allin-unslop.mp4`. Se genera desde `story.html` con `node .claude/skills/unslop/scripts/story.mjs`.
+- **Sin imágenes generadas:** la sesión no tiene herramienta de imágenes, y el método indica que las pantallas de app no las necesitan.
