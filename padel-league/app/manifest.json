@@ -1,0 +1,9 @@
+{
+  "name": "ALL IN Padel League",
+  "short_name": "ALL IN",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#23271F",
+  "theme_color": "#23271F",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
