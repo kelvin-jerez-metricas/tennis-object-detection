@@ -89,3 +89,50 @@ export function dayStandings(jornada) {
   }
   return Object.values(t).sort((x, y) => y.pts - x.pts || y.won - x.won);
 }
+
+// ---------- Importar lista (copiada del Excel o de WhatsApp) ----------
+const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+/** Devuelve la categoría oficial que corresponde a un texto como "4ta masculino" o "Iniciacion (Mixto)". */
+export function matchCategory(text) {
+  const t = norm(text);
+  if (/inici/.test(t)) return 'Iniciación (Mixto)';
+  const m = t.match(/\b([456])\s*(?:ta|a|°|º)\b/) || (/(masc|fem)/.test(t) && t.match(/\b([456])\b/));
+  if (!m) return null;
+  const fem = /fem/.test(t);
+  return { 4: '4ta Masculino', 5: '5ta Masculino', 6: fem ? '6ta Femenino' : '6ta Masculino' }[m[1]];
+}
+
+/**
+ * Lee una lista pegada y devuelve [{name, category, wait}].
+ * - Excel o Sheets: columnas separadas por tab (#, nombre, categoría, teléfono, notas).
+ * - WhatsApp: "1. Nombre – 4ta masculino", uno por línea.
+ * - "Lista de espera" marca que las filas siguientes van a la espera.
+ * Los teléfonos se ignoran a propósito: no se guardan.
+ */
+export function parseList(text) {
+  const rows = []; let wait = false;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (/lista de espera/i.test(line)) { wait = true; continue; }
+    if (/\bnombre\b/i.test(line) && /categor/i.test(line)) continue; // encabezado
+    let cells = line.split('\t').map(c => c.trim()).filter(Boolean);
+    if (cells.length < 2) cells = line.split(/\s+[–—-]\s+|\s*[,;|]\s*|\s{2,}/).map(c => c.trim()).filter(Boolean);
+    let index = false;
+    if (cells[0] && /^\d{1,3}[.)]?$/.test(cells[0])) { index = true; cells.shift(); }
+    else if (cells[0] && /^\d{1,3}[.)]\s+\S/.test(cells[0])) { index = true; cells[0] = cells[0].replace(/^\d{1,3}[.)]\s+/, ''); }
+    let category = null, name = null;
+    for (const c of cells) {
+      const cat = matchCategory(c);
+      if (cat && !category) { category = cat; continue; }
+      const looksPhone = /^[+\d\s().-]{7,}$/.test(c);
+      if (!name && !looksPhone && /\p{L}/u.test(c) && c.length <= 40 && c.split(/\s+/).length <= 5 && !/[:→•✏❌⚠📌🎾👋]/u.test(c)) name = c.replace(/\s+/g, ' ');
+    }
+    if (!name || (!category && !index)) continue; // texto de bienvenida, filas vacías, etc.
+    rows.push({ name, category: category || 'Iniciación (Mixto)', guessed: !category, wait });
+  }
+  // Quitar duplicados por nombre (alguien que se anotó dos veces)
+  const seen = new Set();
+  return rows.filter(r => { const k = norm(r.name); if (seen.has(k)) return false; seen.add(k); return true; });
+}

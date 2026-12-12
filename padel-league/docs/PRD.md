@@ -184,3 +184,10 @@ Pasada de diseño con el método de [unslop](https://github.com/heydamir/unslop)
   - Título del inicio con la parte del mes atenuada.
 - **Video del antes y después:** `padel-league/unslop-story/allin-unslop.mp4`. Se genera desde `story.html` con `node .claude/skills/unslop/scripts/story.mjs`.
 - **Sin imágenes generadas:** la sesión no tiene herramienta de imágenes, y el método indica que las pantallas de app no las necesitan.
+
+### v0.4: importar la lista real
+- **Más → Importar lista del Excel** (también desde Administración). Se pegan las filas copiadas del Excel (columnas separadas por tab) o una lista de WhatsApp (`1. Nombre – 4ta masculino`).
+- El lector reconoce las categorías ("4ta masculino", "Iniciacion (Mixto)", "6ta Femenino"…), ignora encabezados, textos de bienvenida y teléfonos, y quita duplicados. Lo que venga debajo de "Lista de espera" queda en espera.
+- Antes de crear la jornada se revisa la lista: se corrige la categoría, se quita gente y se elige "¿Quién eres tú?".
+- "Empezar limpio" quita los jugadores inventados. La jornada queda en check-in y la app pasa a ver como Admin. Cada jugador nuevo empieza con el rating base de su categoría (provisional, K=40).
+- **Privacidad:** la lista vive solo en el teléfono (localStorage). No se sube al repo ni a ningún servidor, y los teléfonos no se guardan. "Reiniciar demo" vuelve a los datos inventados.
