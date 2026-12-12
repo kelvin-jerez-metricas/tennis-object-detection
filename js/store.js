@@ -1,5 +1,5 @@
 // Estado de la demo (guardado en localStorage) y acciones de negocio.
-import { seedState, ME, LEVEL, LEVEL_NAME, CATEGORIES, DIV_FLOOR } from './data.js';
+import { seedState, ME, LEVEL, LEVEL_NAME, CATEGORIES, DIV_FLOOR, BASE_RATING, VENUES } from './data.js';
 import { nextRound, poolsForMode, eloDelta, kFor, dayStandings, divisionForRating } from './logic.js';
 
 const KEY = 'allin-demo-v4';
@@ -16,7 +16,7 @@ export function reset() { state = seedState(); save(); }
 export const player = id => state.players.find(p => p.id === id);
 export const me = () => player(ME);
 export const jornada = id => state.jornadas.find(j => j.id === id);
-export const todayJornada = () => jornada('j1212');
+export const todayJornada = () => jornada(state.todayId) || jornada('j1212') || state.jornadas[state.jornadas.length - 1];
 
 // Permisos: el rol global viene del selector de la demo. El moderador del día solo aplica en su jornada.
 export function can(action, j) {
@@ -157,6 +157,43 @@ export function createJornada({ date, venue, courts, price, mode }) {
     registered: [], waitlist: [], checkedIn: [], paid: [], rounds: [] });
   state.jornadas.sort((a, b) => a.date.localeCompare(b.date));
   notify(`Nueva jornada el ${fmtDate(date)}. El registro está abierto`);
+  save(); return id;
+}
+
+// ---------- Importar lista pegada del Excel o de WhatsApp ----------
+const normName = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+/**
+ * Crea la jornada de una lista real. Todo queda solo en este teléfono (localStorage); no se guardan teléfonos.
+ * clean: borra los datos inventados y deja solo la gente de la lista. meIndex: la fila de quien usa el teléfono.
+ */
+export function importJornada({ date, venue, time, courts, price, mode, clean, meIndex, rows }) {
+  const newPlayer = (id, r) => {
+    const base = BASE_RATING[LEVEL[r.category]];
+    return { id, name: r.name, category: r.category, rating: base, history: [base, base], matches: 0, jornadas: 0, phone: '', role: 'player' };
+  };
+  const ids = [];
+  if (clean) {
+    let n = 0;
+    state.players = rows.map((r, i) => newPlayer(i === meIndex ? ME : 'x' + ++n, r));
+    if (meIndex == null || !rows[meIndex]) state.players.unshift(newPlayer(ME, { name: 'Organizador', category: 'Iniciación (Mixto)' }));
+    rows.forEach((r, i) => ids.push(i === meIndex ? ME : state.players.find(p => p.name === r.name).id));
+    Object.assign(state, { jornadas: [], requests: [], notifications: [], imported: true });
+  } else {
+    const stamp = Date.now().toString(36);
+    rows.forEach((r, i) => {
+      let p = state.players.find(x => normName(x.name) === normName(r.name));
+      if (!p) { p = newPlayer(`x${stamp}${i}`, r); state.players.push(p); }
+      ids.push(p.id);
+    });
+  }
+  const id = 'j' + date.replace(/-/g, '').slice(4) + 'i' + Date.now().toString(36).slice(-3);
+  const registered = ids.filter((_, i) => !rows[i].wait), waitlist = ids.filter((_, i) => rows[i].wait);
+  state.jornadas.push({ id, date, venue, time: time || VENUES[venue].time, status: 'checkin', courts: +courts, price: +price, mode,
+    registered, waitlist, checkedIn: [], paid: [], rounds: [], imported: true });
+  state.jornadas.sort((a, b) => a.date.localeCompare(b.date));
+  Object.assign(state, { todayId: id, today: date, role: 'admin' });
+  notify(`Lista importada: ${registered.length} jugadores para el ${fmtDate(date)}. Haz check-in a medida que lleguen`);
   save(); return id;
 }
 

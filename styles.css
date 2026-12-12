@@ -30,7 +30,8 @@ h1 { font-size: 26px; line-height: 32px; } h2 { font-size: 20px; line-height: 26
 .i { flex: none; }
 .row { display: flex; align-items: center; } .between { justify-content: space-between; } .gap { gap: 8px; } .wrap { flex-wrap: wrap; } .center { justify-content: center; }
 .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.field input, .field select { width: 100%; min-width: 0; }
 .stack { display: flex; flex-direction: column; gap: 8px; }
 section { display: flex; flex-direction: column; gap: 12px; }
 main { padding: 16px 16px 104px; display: flex; flex-direction: column; gap: 16px; }
@@ -316,3 +317,14 @@ tr.lead .ticks.avg i.a, tr.me .ticks.avg i.a { background: var(--lime); }
   .sheet { border-radius: 20px; border-bottom: 1px solid var(--line); max-width: 440px; }
   .toast { bottom: 32px; }
 }
+
+/* Importar lista */
+.field textarea { min-height: 180px; background: var(--raised); border: 1px solid var(--line2); border-radius: 10px; padding: 10px 12px; color: var(--t1); font: 14px/1.5 var(--mono); resize: vertical; tab-size: 4; }
+.field textarea:focus { outline: 2px solid var(--lime); outline-offset: 1px; }
+.field textarea::placeholder { color: var(--t3); }
+.check { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; color: var(--t2); line-height: 1.4; }
+.check input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--lime); }
+.btn.block { width: 100%; }
+.imp .idx { width: 18px; text-align: right; font-size: 12px; }
+.imp li { gap: 8px; }
+select.mini.warn { border-color: var(--warn); }

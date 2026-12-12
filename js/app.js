@@ -3,10 +3,10 @@
 // Momentos: los partidos dibujados como canchas y el podio del ranking. Firma: la barra de 16 puntos.
 import * as S from './store.js';
 import { ME, VENUES, CAL_MARKS, CATEGORIES, LEVEL, DEMO_NOW } from './data.js';
-import { dayStandings } from './logic.js';
+import { dayStandings, parseList } from './logic.js';
 import { icon } from './icons.js';
 
-const ui = { tab: {}, rankDiv: 'all', modal: null, sheet: false, rules: false, toast: null };
+const ui = { tab: {}, rankDiv: 'all', modal: null, sheet: false, rules: false, toast: null, imp: null };
 const $app = document.getElementById('app');
 
 // ---------- Helpers ----------
@@ -24,8 +24,9 @@ const STATUS = { abierta: ['Registro abierto', 'ok'], programada: ['Próximament
   'en-juego': ['En juego', 'live'], cerrada: ['Cerrada', ''] };
 const MODE = { revuelto: 'Todos revueltos', 'por-categoria': 'Por categoría', turnos: 'Por turnos' };
 const status = j => `<span class="status ${STATUS[j.status][1]}"><i></i>${STATUS[j.status][0]}</span>`;
-const nowDate = DEMO_NOW.slice(0, 10);
-const nd = new Date(nowDate + 'T12:00');
+// "Hoy" es el día de la demo, o el de la lista importada
+const today = () => S.state.today || DEMO_NOW.slice(0, 10);
+const jtime = j => j.time || VENUES[j.venue].time;
 const LONG_DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const LONG_MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const longDate = iso => { const d = new Date(iso + 'T12:00'); return `${LONG_DAYS[d.getDay()]} ${d.getDate()} de ${LONG_MONTHS[d.getMonth()]}`; };
@@ -88,7 +89,7 @@ function header() {
 }
 
 function nav(route) {
-  const items = [['', 'home', 'Inicio'], ['calendario', 'calendar', 'Calendario'], ['jornada/j1212', 'court', 'Hoy'], ['ranking', 'trophy', 'Ranking'], ['mas', 'menu', 'Más']];
+  const items = [['', 'home', 'Inicio'], ['calendario', 'calendar', 'Calendario'], ['jornada/' + S.todayJornada().id, 'court', 'Hoy'], ['ranking', 'trophy', 'Ranking'], ['mas', 'menu', 'Más']];
   return `<nav class="bottom">${items.map(([r, i, l]) => `<a href="#/${r}" class="${route === r.split('/')[0] ? 'on' : ''}">${icon(i, 20)}<span>${l}</span></a>`).join('')}</nav>`;
 }
 
@@ -96,8 +97,8 @@ const pageHead = (title, meta = '') => `<div class="phead"><h1>${title}</h1>${me
 
 // ---------- Vistas ----------
 function viewHome() {
-  const m = S.me(), j = S.todayJornada();
-  const upcoming = S.state.jornadas.filter(x => x.date > nowDate && x.status !== 'cerrada');
+  const m = S.me(), j = S.todayJornada(), nd = new Date(today() + 'T12:00');
+  const upcoming = S.state.jornadas.filter(x => x.date > today() && x.status !== 'cerrada');
   const last = [...S.state.jornadas].reverse().find(x => x.status === 'cerrada');
   const inToday = j.registered.includes(ME), checked = j.checkedIn.includes(ME);
   const pos = [...S.state.players].sort((a, b) => b.rating - a.rating).findIndex(x => x.id === ME) + 1;
@@ -105,7 +106,7 @@ function viewHome() {
   ${pageHead(`${cap(LONG_DAYS[nd.getDay()])} ${nd.getDate()} <span class="dim">de ${LONG_MONTHS[nd.getMonth()]}</span>`, `<a href="#/perfil" class="mystat">${cat(m.category)}<b class="num">${m.rating}</b><span class="mono muted">#${pos} general</span></a>`)}
 
   <a class="card today" href="#/jornada/${j.id}">
-    <div class="row between"><span class="eyebrow">Hoy · ${VENUES[j.venue].time}</span>${status(j)}</div>
+    <div class="row between"><span class="eyebrow">Hoy · ${jtime(j)}</span>${status(j)}</div>
     <h2 class="id">${VENUES[j.venue].name}</h2>
     <p class="sec-t">Americano a 16 puntos · ${j.registered.length} de ${S.capacity(j)} jugadores · ${j.courts} canchas</p>
     ${courtsStrip(j)}
@@ -115,7 +116,7 @@ function viewHome() {
       <span class="link">Ver jornada ${icon('right')}</span></div>
   </a>
 
-  <section><h3 class="sh">Próximas jornadas</h3><div class="stack">${upcoming.map(jornadaRow).join('')}</div></section>
+  ${upcoming.length ? `<section><h3 class="sh">Próximas jornadas</h3><div class="stack">${upcoming.map(jornadaRow).join('')}</div></section>` : ''}
 
   ${last ? `<section><h3 class="sh">Última jornada</h3>
   <a class="card" href="#/jornada/${last.id}"><div class="row between"><span>${cap(S.fmtDate(last.date))} · ${VENUES[last.venue].short}</span><span class="link">Resultados ${icon('right')}</span></div>
@@ -143,7 +144,7 @@ function jornadaRow(j) {
   const d = new Date(j.date + 'T12:00');
   return `<div class="card jrow"><a href="#/jornada/${j.id}" class="jlink">
       <span class="date"><b class="num">${d.getDate()}</b><small>${S.fmtDate(j.date).split(' ')[0]}</small><i class="vbar v-${j.venue}"></i></span>
-      <span class="grow"><b>${VENUES[j.venue].name}</b><small class="muted">${VENUES[j.venue].time} · ${MODE[j.mode]}</small>
+      <span class="grow"><b>${VENUES[j.venue].name}</b><small class="muted">${jtime(j)} · ${MODE[j.mode]}</small>
       <span class="cap"><span class="bar"><i style="width:${pct}%"></i></span><small class="mono muted">${j.registered.length}/${S.capacity(j)}</small></span></span></a>${btn}</div>`;
 }
 
@@ -159,10 +160,10 @@ function viewCalendar() {
   for (let d = 1; d <= 31; d++) {
     const iso = `2026-12-${String(d).padStart(2, '0')}`;
     const j = S.state.jornadas.find(x => x.date === iso), mark = CAL_MARKS[iso];
-    const lbl = j ? VENUES[j.venue].time.replace(':00', '') : mark === 'sin' ? 'Sin liga' : mark === 'confirmar' ? 'Por confirmar' : mark === 'feriado' ? 'Feriado' : '';
+    const lbl = j ? jtime(j).replace(':00', '') : mark === 'sin' ? 'Sin liga' : mark === 'confirmar' ? 'Por confirmar' : mark === 'feriado' ? 'Feriado' : '';
     const cls = j ? 'has v-' + j.venue : mark ? 'm-' + mark : '';
     const inner = `<b class="num">${d}</b><small>${lbl}${j && j.registered.includes(ME) ? `<em>${icon('check', 10)}</em>` : ''}</small>`;
-    const t = iso === nowDate ? 'today' : '', past = iso < nowDate ? 'past' : '';
+    const t = iso === today() ? 'today' : '', past = iso < today() ? 'past' : '';
     cells.push(j ? `<a class="cell ${cls} ${t} ${past}" href="#/jornada/${j.id}">${inner}</a>` : `<div class="cell ${cls} ${t} ${past}">${inner}</div>`);
   }
   return `${pageHead('Calendario', 'Diciembre 2026')}
@@ -183,7 +184,7 @@ function viewJornada(id) {
   const v = VENUES[j.venue];
   return `<a href="#/calendario" class="back">${icon('back')}Calendario</a>
   <div class="card jhead">
-    <div class="row between"><span class="eyebrow">${cap(longDate(j.date))} · ${v.time}</span>${status(j)}</div>
+    <div class="row between"><span class="eyebrow">${cap(longDate(j.date))} · ${jtime(j)}</span>${status(j)}</div>
     <h2 class="id">${v.name}</h2>
     <div class="facts"><span>${icon('grid')}${j.courts} canchas</span><span>${icon('users')}<span><b class="num">${j.registered.length}</b>/${S.capacity(j)}</span></span><span>${icon('cash')}${money(j.price)}</span><span>${icon('shuffle')}${MODE[j.mode]}</span></div>
     ${j.dayMod ? `<p class="muted small">Moderador del día: ${esc(P(j.dayMod).name)}</p>` : ''}
@@ -333,7 +334,7 @@ function viewPerfil(id = ME) {
 }
 
 function viewMas() {
-  const links = [['#/perfil', 'user', 'Mi perfil'], ['#/torneos', 'medal', 'Torneos', 'Pronto'], ['#/interliga', 'swords', 'Interliga', 'Pronto']];
+  const links = [['#/importar', 'plus', 'Importar lista del Excel', 'Prueba real'], ['#/perfil', 'user', 'Mi perfil'], ['#/torneos', 'medal', 'Torneos', 'Pronto'], ['#/interliga', 'swords', 'Interliga', 'Pronto']];
   if (S.can('requests')) links.push(['#/admin', 'shield', 'Administración', `${S.state.requests.filter(r => r.status === 'pendiente').length} pendientes`]);
   return `${pageHead('Más')}
   <div class="card flush menu">${links.map(([h, i, l, s]) => `<a class="mrow" href="${h}">${icon(i, 18)}<span class="grow">${l}</span>${s ? `<small class="muted">${s}</small>` : ''}${icon('right')}</a>`).join('')}</div>
@@ -352,6 +353,8 @@ function viewAdmin() {
     <div class="row gap"><button class="btn sm" data-a="approve" data-r="${r.id}">Aprobar</button><button class="btn sm ghost" data-a="reject" data-r="${r.id}">Rechazar</button></div></div>`).join('')}</div>`
     : '<p class="muted small">No hay solicitudes pendientes</p>'}</section>
 
+  <a class="card rowlink" href="#/importar">${icon('plus', 18)}<span class="grow"><b>Importar lista del Excel</b><small class="muted">Pega la lista y la app arma la jornada</small></span>${icon('right')}</a>
+
   <section><h3 class="sh">Crear jornada</h3>
   <form class="card form" data-f="newJ">
     <label class="field"><span>Fecha</span><input type="date" name="date" value="2026-12-23" min="2026-12-12" required></label>
@@ -364,6 +367,49 @@ function viewAdmin() {
   <section><h3 class="sh">Roles</h3>
   <ul class="list">${S.state.players.map(p => `<li>${avatar(p.id)}<span class="grow"><b>${esc(p.name)}</b>${cat(p.category)}</span>
     <select class="mini" data-c="setRole" data-p="${p.id}" ${p.id === ME ? 'disabled' : ''}>${['player', 'mod', 'admin'].map(r => `<option value="${r}" ${p.role === r ? 'selected' : ''}>${roleName[r]}</option>`).join('')}</select></li>`).join('')}</ul></section>`;
+}
+
+
+// ---------- Importar lista (prueba con datos reales, solo en este teléfono) ----------
+const TOMORROW = (() => { const d = new Date(today() + 'T12:00'); d.setDate(d.getDate() + 1); return d.toISOString().slice(0, 10); })();
+function viewImport() {
+  const st = ui.imp;
+  const privacy = `<p class="small muted">La lista se guarda solo en este teléfono. No se sube a ningún lado y los teléfonos no se guardan.</p>`;
+  if (!st || !st.rows) {
+    const o = st?.opts || { date: TOMORROW, venue: 'house', time: '3:30 pm', courts: '', price: 1200, mode: 'revuelto', clean: 'on' };
+    return `<a href="#/mas" class="back">${icon('back')}Más</a>${pageHead('Importar lista')}
+    <form class="card form" data-f="importParse">
+      <label class="field"><span>Pega aquí las filas del Excel o la lista de WhatsApp</span>
+        <textarea name="text" rows="9" required placeholder="1	Nombre Apellido	4ta masculino
+2	Nombre Apellido	Iniciación (Mixto)
+
+o así:
+1. Nombre Apellido – 5ta">${esc(st?.text || '')}</textarea></label>
+      <p class="small muted">En el Excel selecciona las filas (número, nombre, categoría), copia y pega. Si hay "Lista de espera", lo que venga debajo queda en espera.</p>
+      <div class="grid2"><label class="field"><span>Fecha</span><input type="date" name="date" value="${o.date}" required></label>
+      <label class="field"><span>Hora</span><input name="time" value="${esc(o.time)}"></label></div>
+      <label class="field"><span>Sede</span><select name="venue">${Object.entries(VENUES).map(([k, v]) => `<option value="${k}" ${o.venue === k ? 'selected' : ''}>${v.name}</option>`).join('')}</select></label>
+      <div class="grid2"><label class="field"><span>Canchas</span><input type="number" name="courts" value="${o.courts}" min="1" max="8" placeholder="Auto"></label>
+      <label class="field"><span>Precio en RD$</span><input type="number" name="price" value="${o.price}" step="100"></label></div>
+      <label class="field"><span>Modo</span><select name="mode">${Object.entries(MODE).map(([k, v]) => `<option value="${k}" ${o.mode === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label class="check"><input type="checkbox" name="clean" ${o.clean ? 'checked' : ''}><span>Empezar limpio: quitar los jugadores inventados de la demo</span></label>
+      <button class="btn">Leer lista</button></form>${privacy}`;
+  }
+  const { rows, opts } = st, playing = rows.filter(r => !r.wait).length;
+  const courts = +opts.courts || Math.min(8, Math.max(1, Math.ceil(playing / 4)));
+  const guessed = rows.filter(r => r.guessed).length;
+  return `<a href="#/importar" class="back" data-a="impBack">${icon('back')}Volver a pegar</a>
+  ${pageHead('Revisa la lista', `<span class="mono">${playing} jugadores · ${courts} canchas</span>`)}
+  <p class="muted small">${cap(longDate(opts.date))} · ${VENUES[opts.venue].name} · ${esc(opts.time)}. Corrige la categoría si algo salió mal.</p>
+  ${guessed ? `<div class="card note">${icon('flag')}<span>${guessed} sin categoría en la lista. Les puse Iniciación: revísalas.</span></div>` : ''}
+  ${rows.length ? `<ul class="list imp">${rows.map((r, i) => `<li><span class="mono muted idx">${i + 1}</span><span class="grow"><b>${esc(r.name)}</b>${r.wait ? '<small class="muted">Lista de espera</small>' : ''}</span>
+    <select class="mini ${r.guessed ? 'warn' : ''}" data-c="impCat" data-i="${i}" aria-label="Categoría de ${esc(r.name)}">${CATEGORIES.map(c => `<option value="${c}" ${r.category === c ? 'selected' : ''}>${esc(catShort(c))}</option>`).join('')}</select>
+    <button class="iconbtn sm" data-a="impDel" data-i="${i}" aria-label="Quitar a ${esc(r.name)}">${icon('x', 16)}</button></li>`).join('')}</ul>`
+    : `<div class="card note">${icon('flag')}<span>No encontré nombres. Copia las filas con el número, el nombre y la categoría.</span></div>`}
+  ${opts.clean ? `<label class="field"><span>¿Quién eres tú en la lista?</span><select data-c="impMe">${rows.map((r, i) => `<option value="${i}" ${st.me === i ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}<option value="-1" ${st.me === -1 ? 'selected' : ''}>No juego, solo organizo</option></select></label>` : ''}
+  <button class="btn block" data-a="importConfirm" ${playing < 4 ? 'disabled' : ''}>${icon('check')}Crear jornada con ${playing} jugadores</button>
+  ${playing < 4 ? '<p class="small muted">Hacen falta al menos 4 jugadores.</p>' : ''}
+  ${privacy}`;
 }
 
 const soon = (title, meta, body) => `<a href="#/mas" class="back">${icon('back')}Más</a>
@@ -412,7 +458,7 @@ let lastRoute = null;
 function route() {
   const [r, arg] = (location.hash.replace(/^#\/?/, '') || '').split('/');
   const views = { '': viewHome, calendario: viewCalendar, jornada: () => viewJornada(arg), ranking: viewRanking,
-    perfil: () => viewPerfil(arg), mas: viewMas, admin: viewAdmin, torneos: viewTorneos, interliga: viewInterliga };
+    perfil: () => viewPerfil(arg), mas: viewMas, admin: viewAdmin, importar: viewImport, torneos: viewTorneos, interliga: viewInterliga };
   return { r, key: location.hash, html: (views[r] || viewHome)() };
 }
 
@@ -447,7 +493,7 @@ const actions = {
   reset: () => { if (confirm('¿Reiniciar todos los datos de la demo?')) { S.reset(); location.hash = '#/'; } },
   shareList: d => {
     const j = J(d);
-    shareWA(`🎾 *ALL IN PADEL LEAGUE*\n${S.fmtDate(j.date)} · ${VENUES[j.venue].name} · ${VENUES[j.venue].time}\n\n*Inscritos (${j.registered.length}/${S.capacity(j)})*\n` +
+    shareWA(`🎾 *ALL IN PADEL LEAGUE*\n${S.fmtDate(j.date)} · ${VENUES[j.venue].name} · ${jtime(j)}\n\n*Inscritos (${j.registered.length}/${S.capacity(j)})*\n` +
       j.registered.map((id, i) => `${i + 1}. ${P(id).name} – ${P(id).category}`).join('\n') +
       (j.waitlist.length ? `\n\n*Lista de espera*\n` + j.waitlist.map((id, i) => `${i + 1}. ${P(id).name}`).join('\n') : '') + `\n\nAnótate en la app`);
   },
@@ -457,8 +503,17 @@ const actions = {
       : (j.podium || []).map((id, i) => `${['🥇', '🥈', '🥉'][i]} ${P(id).name}`);
     shareWA(`🏆 *Resultados ALL IN* · ${S.fmtDate(j.date)} · ${VENUES[j.venue].short}\n\n${lines.join('\n')}\n\nNos vemos en la próxima 🎾`);
   },
+  impBack: () => { ui.imp = { text: ui.imp?.text, opts: ui.imp?.opts }; },
+  impDel: d => { ui.imp.rows.splice(+d.i, 1); if (ui.imp.me >= ui.imp.rows.length) ui.imp.me = 0; },
+  importConfirm: () => {
+    const { rows, opts, me } = ui.imp, playing = rows.filter(r => !r.wait).length;
+    const courts = +opts.courts || Math.min(8, Math.max(1, Math.ceil(playing / 4)));
+    const id = S.importJornada({ ...opts, courts, clean: !!opts.clean, meIndex: me >= 0 ? me : null, rows });
+    ui.imp = null; ui.tab[id] = 'lista'; location.hash = '#/jornada/' + id;
+    toast('Jornada creada. Ahora ves la app como Admin');
+  },
   shareCal: () => shareWA('📅 *Calendario ALL IN · Diciembre 2026*\n\n' + S.state.jornadas.filter(j => j.status !== 'cerrada')
-    .map(j => `• ${S.fmtDate(j.date)} – ${VENUES[j.venue].name} (${VENUES[j.venue].time})`).join('\n')),
+    .map(j => `• ${S.fmtDate(j.date)} – ${VENUES[j.venue].name} (${jtime(j)})`).join('\n')),
 };
 
 const changes = {
@@ -466,6 +521,8 @@ const changes = {
   dayMod: el => { S.jornada(el.dataset.j).dayMod = el.value || null; S.save(); },
   setRole: el => S.setRole(el.dataset.p, el.value),
   scRange: el => { ui.modal.a = +el.value; },
+  impCat: el => { const r = ui.imp.rows[+el.dataset.i]; r.category = el.value; r.guessed = false; },
+  impMe: el => { ui.imp.me = +el.value; },
 };
 
 document.addEventListener('click', e => {
@@ -487,6 +544,11 @@ document.addEventListener('input', e => {
 document.addEventListener('submit', e => {
   const f = e.target; e.preventDefault(); const d = Object.fromEntries(new FormData(f));
   if (f.dataset.f === 'reqCat') { S.requestCategory(d.to, d.reason.trim()); toast('Solicitud enviada al admin'); }
+  if (f.dataset.f === 'importParse') {
+    const { text, ...opts } = d;
+    ui.imp = { text, opts, rows: parseList(text), me: 0 };
+    window.scrollTo(0, 0);
+  }
   if (f.dataset.f === 'newJ') { const id = S.createJornada(d); location.hash = '#/jornada/' + id; toast('Jornada creada'); }
   render();
 });
