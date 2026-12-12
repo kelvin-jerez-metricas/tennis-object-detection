@@ -82,18 +82,18 @@ export const CAL_MARKS = {
 
 export function seedState() {
   return {
-    v: 3,
+    v: 4,
     role: 'player',
     players: seedPlayers(),
     jornadas: seedJornadas(),
     requests: [
-      { id: 'r1', playerId: 'p13', from: '6ta Masculino', to: '5ta Masculino', reason: 'Gané 3 de las últimas 4 jornadas.', status: 'pendiente', auto: false },
-      { id: 'r2', playerId: 'p20', from: 'Iniciación (Mixto)', to: '6ta Femenino', reason: 'Sugerido por el ranking: 2 jornadas sobre el umbral.', status: 'pendiente', auto: true },
+      { id: 'r1', playerId: 'p13', from: '6ta Masculino', to: '5ta Masculino', reason: 'Gané 3 de las últimas 4 jornadas', status: 'pendiente', auto: false },
+      { id: 'r2', playerId: 'p20', from: 'Iniciación (Mixto)', to: '6ta Femenino', reason: 'Sugerido por el ranking: 2 jornadas sobre el umbral', status: 'pendiente', auto: true },
     ],
     notifications: [
-      { id: 'n1', text: '🎾 Hoy hay liga en Pádel House a las 3:00 pm. ¡Haz check-in al llegar!', read: false },
-      { id: 'n2', text: '📈 Tu rating subió +9 en la jornada del miércoles.', read: false },
-      { id: 'n3', text: '📝 El registro del sábado 19 abre el jueves 17 a las 10:00 am.', read: true },
+      { id: 'n1', text: 'Hoy hay liga en Pádel House a las 3:00 pm. Haz check-in al llegar', read: false },
+      { id: 'n2', text: 'Tu rating subió 9 puntos en la jornada del jueves 10', read: false },
+      { id: 'n3', text: 'El registro del sábado 19 abre el jueves 17 a las 10:00 am', read: true },
     ],
   };
 }
