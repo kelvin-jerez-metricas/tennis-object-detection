@@ -25,6 +25,7 @@ const STATUS = { abierta: ['Registro abierto', 'ok'], programada: ['Próximament
 const MODE = { revuelto: 'Todos revueltos', 'por-categoria': 'Por categoría', turnos: 'Por turnos' };
 const status = j => `<span class="status ${STATUS[j.status][1]}"><i></i>${STATUS[j.status][0]}</span>`;
 const nowDate = DEMO_NOW.slice(0, 10);
+const nd = new Date(nowDate + 'T12:00');
 const LONG_DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const LONG_MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const longDate = iso => { const d = new Date(iso + 'T12:00'); return `${LONG_DAYS[d.getDay()]} ${d.getDate()} de ${LONG_MONTHS[d.getMonth()]}`; };
@@ -64,9 +65,10 @@ function chart(values) {
     <div class="axis">${grid.map(g => `<span style="top:${(y(g) / h * 100).toFixed(1)}%">${Math.round(g)}</span>`).join('')}</div></div>`;
 }
 
-function delta(p) {
+function delta(p, ref = '') {
   const h = p.history; const d = h[h.length - 1] - h[h.length - 2];
-  return d > 0 ? `<span class="pos">+${d}</span>` : d < 0 ? `<span class="neg">−${-d}</span>` : `<span class="muted">0</span>`;
+  const v = d > 0 ? `<span class="pos">+${d}</span>` : d < 0 ? `<span class="neg">−${-d}</span>` : '<span>0</span>';
+  return `<span class="mono delta">${v}${ref ? ` <span class="muted">${ref}</span>` : ''}</span>`;
 }
 
 function shareWA(text) { window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank'); }
@@ -100,7 +102,7 @@ function viewHome() {
   const inToday = j.registered.includes(ME), checked = j.checkedIn.includes(ME);
   const pos = [...S.state.players].sort((a, b) => b.rating - a.rating).findIndex(x => x.id === ME) + 1;
   return `
-  ${pageHead(cap(longDate(nowDate)), `<a href="#/perfil" class="mystat">${cat(m.category)}<b class="num">${m.rating}</b>${delta(m)}<span class="muted">#${pos}</span></a>`)}
+  ${pageHead(`${cap(LONG_DAYS[nd.getDay()])} ${nd.getDate()} <span class="dim">de ${LONG_MONTHS[nd.getMonth()]}</span>`, `<a href="#/perfil" class="mystat">${cat(m.category)}<b class="num">${m.rating}</b><span class="mono muted">#${pos} general</span></a>`)}
 
   <a class="card today" href="#/jornada/${j.id}">
     <div class="row between"><span class="eyebrow">Hoy · ${VENUES[j.venue].time}</span>${status(j)}</div>
@@ -142,7 +144,7 @@ function jornadaRow(j) {
   return `<div class="card jrow"><a href="#/jornada/${j.id}" class="jlink">
       <span class="date"><b class="num">${d.getDate()}</b><small>${S.fmtDate(j.date).split(' ')[0]}</small><i class="vbar v-${j.venue}"></i></span>
       <span class="grow"><b>${VENUES[j.venue].name}</b><small class="muted">${VENUES[j.venue].time} · ${MODE[j.mode]}</small>
-      <span class="cap"><span class="bar"><i style="width:${pct}%"></i></span><small class="num muted">${j.registered.length}/${S.capacity(j)}</small></span></span></a>${btn}</div>`;
+      <span class="cap"><span class="bar"><i style="width:${pct}%"></i></span><small class="mono muted">${j.registered.length}/${S.capacity(j)}</small></span></span></a>${btn}</div>`;
 }
 
 function podium(ids = []) {
@@ -183,7 +185,7 @@ function viewJornada(id) {
   <div class="card jhead">
     <div class="row between"><span class="eyebrow">${cap(longDate(j.date))} · ${v.time}</span>${status(j)}</div>
     <h2 class="id">${v.name}</h2>
-    <div class="facts"><span>${icon('grid')}${j.courts} canchas</span><span>${icon('users')}<b class="num">${j.registered.length}</b>/${S.capacity(j)}</span><span>${icon('cash')}${money(j.price)}</span><span>${icon('shuffle')}${MODE[j.mode]}</span></div>
+    <div class="facts"><span>${icon('grid')}${j.courts} canchas</span><span>${icon('users')}<span><b class="num">${j.registered.length}</b>/${S.capacity(j)}</span></span><span>${icon('cash')}${money(j.price)}</span><span>${icon('shuffle')}${MODE[j.mode]}</span></div>
     ${j.dayMod ? `<p class="muted small">Moderador del día: ${esc(P(j.dayMod).name)}</p>` : ''}
   </div>
   <div class="seg">${tabs.map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-a="tab" data-j="${id}" data-t="${k}">${l}</button>`).join('')}</div>
@@ -220,9 +222,9 @@ function tabLista(j) {
       ${!wl && mod ? `<button class="pay ${j.paid.includes(id) ? 'on' : ''}" data-a="togglePaid" data-j="${j.id}" data-p="${id}">${j.paid.includes(id) ? 'Pagó' : 'Debe'}</button>` : ''}
       ${mod && j.status !== 'cerrada' ? `<button class="iconbtn sm" data-a="remove" data-j="${j.id}" data-p="${id}" aria-label="Quitar">${icon('x')}</button>` : ''}</li>`;
   return `${mine}${modBox}
-    <section><h3 class="sh">Inscritos <span class="meta num">${j.registered.length}/${S.capacity(j)}</span></h3>
+    <section><h3 class="sh">Inscritos <span class="meta mono">${j.registered.length}/${S.capacity(j)}</span></h3>
     ${j.registered.length ? `<ol class="list">${j.registered.map((id, i) => row(id, i)).join('')}</ol>` : '<p class="muted">Nadie inscrito todavía</p>'}</section>
-    <section><h3 class="sh">Lista de espera <span class="meta num">${j.waitlist.length}</span></h3>
+    <section><h3 class="sh">Lista de espera <span class="meta mono">${j.waitlist.length}</span></h3>
     ${j.waitlist.length ? `<ol class="list">${j.waitlist.map((id, i) => row(id, i, true)).join('')}</ol>` : '<p class="muted small">Vacía. Si alguien cancela, el primero en espera sube solo</p>'}</section>
     ${!mod ? '<p class="muted small">Solo moderadores y admins pueden modificar a otros jugadores</p>' : ''}`;
 }
@@ -263,7 +265,7 @@ function standingsTable(j, withDelta) {
   const st = dayStandings(j);
   if (!st.length) return '<p class="muted">Todavía no hay scores</p>';
   return `<div class="card flush"><table class="tbl"><thead><tr><th></th><th>Jugador</th><th class="r">PJ</th><th class="r">G</th><th class="r">Pts</th><th class="hide-s">Promedio de 16</th>${withDelta ? '<th class="r">Rating</th>' : ''}</tr></thead><tbody>
-    ${st.map((r, i) => `<tr class="${r.id === ME ? 'me' : ''} ${i === 0 ? 'lead' : ''}"><td class="num muted">${i + 1}</td><td>${esc(P(r.id).name)}${i === 0 ? ' 🍻' : ''}</td><td class="r num">${r.pj}</td><td class="r num">${r.won}</td><td class="r num"><b>${r.pts}</b></td>
+    ${st.map((r, i) => `<tr class="${r.id === ME ? 'me' : ''} ${i === 0 ? 'lead' : ''}"><td class="num muted">${i + 1}</td><td>${esc(P(r.id).name)}</td><td class="r num">${r.pj}</td><td class="r num">${r.won}</td><td class="r num"><b>${r.pts}</b></td>
       <td class="hide-s">${ticks(r.pts / r.pj, { avg: true })}</td>
       ${withDelta ? `<td class="r num ${j.deltas[r.id] >= 0 ? 'pos' : 'neg'}">${j.deltas[r.id] >= 0 ? '+' : '−'}${Math.abs(j.deltas[r.id])}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
 }
@@ -290,6 +292,7 @@ function viewRanking() {
   <div class="seg scroll">${divs.map(([k, l]) => `<button class="${ui.rankDiv === k ? 'on' : ''}" data-a="rankDiv" data-d="${k}">${l}</button>`).join('')}</div>
   ${top.length === 3 ? `<div class="card stage">${[1, 0, 2].map(i => `<a href="#/perfil/${top[i].id}" class="pl p${i + 1}">${avatar(top[i].id, i === 0 ? 'big lead' : '')}
       <span class="nm">${esc(first(top[i].id))}</span><b class="num rt">${top[i].rating}</b><span class="block"><span class="num">${i + 1}</span></span></a>`).join('')}</div>` : ''}
+  <div class="lhead"><span>Jugador</span><span class="mono">rating · cambio vs jornada anterior</span></div>
   <ol class="list rank">${list.map((p, i) => `<li class="${p.id === ME ? 'me' : ''}"><span class="n num">${i + 1}</span>${avatar(p.id)}
     <a class="grow" href="#/perfil/${p.id}"><b>${esc(p.name)}</b><span class="row gap">${cat(p.category)}${near(p) ? `<span class="hint">${icon('trend', 12)}Cerca de subir</span>` : ''}</span></a>
     <span class="rt"><b class="num">${p.rating}</b>${delta(p)}</span></li>`).join('')}</ol>
@@ -303,7 +306,7 @@ function rulesBox() {
     <li><b>Ganas, sumas. Pierdes, restas.</b> El margen cuenta: ganar 12 a 4 vale más que ganar 9 a 7.</li>
     <li><b>El rival importa.</b> Ganarle a una pareja con más rating suma más. Perder con una de menos rating resta más.</li>
     <li><b>Puntos individuales.</b> No dependes de un compañero fijo.</li>
-    <li><b>Faltar no penaliza.</b></li>
+    <li><b>Faltar no penaliza</b></li>
     <li><b>Divisiones.</b> Dos jornadas seguidas sobre el umbral generan una solicitud de ascenso, y el admin la confirma. Iniciación por debajo de 900, 6ta de 900 a 1099, 5ta de 1100 a 1299 y 4ta desde 1300.</li>
   </ul><p class="muted small">Fórmula: Elo para dobles. El rating de la pareja es el promedio de los dos. Δ = K × (puntos/16 − esperado), con K = 40 en tus primeros 10 partidos y 24 después. Valores por confirmar con la liga.</p>` : ''}</div>`;
 }
@@ -318,8 +321,8 @@ function viewPerfil(id = ME) {
   <div class="card profile">${avatar(id, 'big')}<div class="grow"><h2>${esc(p.name)}${mine ? ' <span class="muted small">tú</span>' : ''}</h2>
     <span class="row gap">${cat(p.category)}<span class="muted small">${roleName[mine ? S.state.role : p.role]}</span></span>
     ${mine || S.can('manageList') ? `<span class="muted small num">${esc(p.phone)}</span>` : ''}</div></div>
-  <div class="stats"><div><small>Rating</small><b class="num">${p.rating}</b></div><div><small>General</small><b class="num">#${pos}</b></div><div><small>Partidos</small><b class="num">${p.matches}</b></div><div><small>Jornadas</small><b class="num">${p.jornadas}</b></div></div>
-  <div class="card"><div class="row between"><b>Evolución del rating</b><span class="small">${delta(p)} <span class="muted">vs la jornada anterior</span></span></div>${chart(p.history)}<small class="muted">Últimas ${p.history.length} jornadas</small></div>
+  <div class="stats"><div><small>Rating</small><b class="num">${p.rating}</b>${delta(p)}</div><div><small>General</small><b class="num">#${pos}</b></div><div><small>Partidos</small><b class="num">${p.matches}</b></div><div><small>Jornadas</small><b class="num">${p.jornadas}</b></div></div>
+  <div class="card"><div class="row between"><b>Evolución del rating</b>${delta(p, 'vs jornada anterior')}</div>${chart(p.history)}<small class="muted">Últimas ${p.history.length} jornadas</small></div>
   ${mine ? `<div class="card"><b>Categoría</b>
     ${pending ? `<div class="state warn">${icon('clock')}Solicitud pendiente: ${esc(pending.from)} a ${esc(pending.to)}</div><p class="muted small">El admin la revisará</p>`
     : `<form data-f="reqCat" class="form"><label class="field"><span>Solicitar cambio a</span><select name="to">${CATEGORIES.filter(c => c !== p.category).map(c => `<option>${c}</option>`).join('')}</select></label>
@@ -343,7 +346,7 @@ function viewAdmin() {
   if (!S.can('requests')) return `<div class="card note">${icon('shield')}<span>Esta sección es solo para admins. Cambia arriba a "Ver como: Admin"</span></div>`;
   const pend = S.state.requests.filter(r => r.status === 'pendiente');
   return `${pageHead('Administración')}
-  <section><h3 class="sh">Solicitudes de categoría <span class="meta num">${pend.length}</span></h3>
+  <section><h3 class="sh">Solicitudes de categoría <span class="meta mono">${pend.length}</span></h3>
   ${pend.length ? `<div class="stack">${pend.map(r => `<div class="card req"><div class="row gap">${avatar(r.playerId)}<div class="grow"><b>${esc(P(r.playerId).name)}</b><small class="muted">${esc(r.from)} a ${esc(r.to)} · rating <span class="num">${P(r.playerId).rating}</span></small></div>${r.auto ? '<span class="soon-tag">Ranking</span>' : ''}</div>
     <p class="small quote">${esc(r.reason)}</p>
     <div class="row gap"><button class="btn sm" data-a="approve" data-r="${r.id}">Aprobar</button><button class="btn sm ghost" data-a="reject" data-r="${r.id}">Rechazar</button></div></div>`).join('')}</div>`

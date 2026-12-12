@@ -9,7 +9,7 @@
   --pos: #4cc38a; --neg: #e5484d; --warn: #d6b04c;
   --house: #c5dc2a; --warehouse: #7fa6d9;
   --court: #24472f; --cl: rgba(255, 255, 255, .55);
-  --ui: 'Barlow', system-ui, sans-serif; --id: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --ui: 'Barlow', system-ui, sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace; --id: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --ease: cubic-bezier(.22, 1, .36, 1);
 }
 * { box-sizing: border-box; margin: 0; }
@@ -21,6 +21,10 @@ button, select, input { font: inherit; color: inherit; }
 h1, h2, h3 { font-weight: 500; }
 h1 { font-size: 26px; line-height: 32px; } h2 { font-size: 20px; line-height: 26px; } h3 { font-size: 17px; line-height: 24px; }
 .num { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: 0; }
+.dim { color: var(--t3); }
+.delta { white-space: nowrap; }
+.lhead { display: flex; justify-content: space-between; padding: 0 12px; font-size: 12px; color: var(--t3); margin-bottom: -8px; }
 .muted { color: var(--t3); } .small, small { font-size: 13px; line-height: 20px; }
 .pos { color: var(--pos); } .neg { color: var(--neg); } .warnTxt { color: var(--warn); }
 .i { flex: none; }
@@ -175,7 +179,7 @@ a.card { transition: background-color .15s var(--ease); } a.card:active { backgr
 .seg button.on { background: var(--raised2); color: var(--t1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06); }
 
 .facts { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; color: var(--t2); }
-.facts span { display: inline-flex; align-items: center; gap: 6px; } .facts b { color: var(--t1); font-weight: 500; }
+.facts > span { display: inline-flex; align-items: center; gap: 6px; } .facts b { color: var(--t1); font-weight: 500; }
 .mine { gap: 12px; }
 
 /* Listas */
@@ -249,7 +253,7 @@ tr.lead .ticks.avg i.a, tr.me .ticks.avg i.a { background: var(--lime); }
 .profile .grow { gap: 4px; }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .stats div { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
-.stats small { color: var(--t3); font-size: 12px; line-height: 16px; } .stats b { font-size: 22px; line-height: 28px; font-weight: 500; }
+.stats small { color: var(--t3); font-size: 12px; line-height: 16px; } .stats .delta { margin-top: -2px; } .stats b { font-size: 22px; line-height: 28px; font-weight: 500; }
 .stats div:first-child b { color: var(--lime); }
 .chart { position: relative; height: 120px; }
 .chart svg { width: 100%; height: 100%; display: block; overflow: visible; }
@@ -257,7 +261,7 @@ tr.lead .ticks.avg i.a, tr.me .ticks.avg i.a { background: var(--lime); }
 .chart .ln { fill: none; stroke: var(--lime); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .chart .area { fill: rgba(197, 220, 42, .06); }
 .chart .pt { fill: var(--lime); }
-.chart .axis span { position: absolute; left: 0; transform: translateY(-50%); font-size: 11px; line-height: 12px; color: var(--t3); font-variant-numeric: tabular-nums; }
+.chart .axis span { position: absolute; left: 0; transform: translateY(-50%); font: 11px/12px var(--mono); color: var(--t3); }
 .rules ul { padding-left: 16px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--t2); }
 .rules b { color: var(--t1); font-weight: 500; }
 
@@ -293,3 +297,22 @@ tr.lead .ticks.avg i.a, tr.me .ticks.avg i.a { background: var(--lime); }
 .toast { position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%); background: var(--raised2); color: var(--t1); border: 1px solid var(--line2);
   font-size: 14px; padding: 10px 16px; border-radius: 10px; z-index: 30; box-shadow: 0 8px 24px rgba(0, 0, 0, .4); animation: rise .3s var(--ease); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Desktop: proporciones de app, no una columna angosta. La barra inferior pasa a ser una barra lateral */
+@media (min-width: 960px) {
+  #app { max-width: 1280px; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+  .top { padding: 0 24px; }
+  .bottom { top: calc(57px + env(safe-area-inset-top)); bottom: 0; left: max(1px, calc((100vw - 1280px) / 2 + 1px)); transform: none; width: 248px; max-width: none;
+    grid-template-columns: 1fr; grid-auto-rows: 36px; align-content: start; gap: 4px; padding: 16px 12px; border-top: 0; border-right: 1px solid var(--line); background: var(--bg0); }
+  .bottom a { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 12px; height: 36px; border-radius: 8px; font-size: 14px; line-height: 20px; }
+  .bottom a.on { background: var(--raised); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06); }
+  .bottom a.on::before { top: 10px; bottom: 10px; left: 0; width: 2px; height: auto; }
+  main { margin-left: 248px; padding: 32px 40px 64px; max-width: 1032px; gap: 24px; }
+  h1 { font-size: 32px; line-height: 40px; }
+  .podium, .stage { width: 100%; max-width: 520px; align-self: center; }
+  .champ .podium { align-self: center; }
+  .matches { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+  .overlay { align-items: center; }
+  .sheet { border-radius: 20px; border-bottom: 1px solid var(--line); max-width: 440px; }
+  .toast { bottom: 32px; }
+}
