@@ -3,7 +3,7 @@
   "short_name": "ALL IN",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#23271F",
-  "theme_color": "#23271F",
+  "background_color": "#0E100D",
+  "theme_color": "#0E100D",
   "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
 }
