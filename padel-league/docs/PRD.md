@@ -154,5 +154,5 @@ Así se cumplen las reglas:
   - `js/store.js`: estado en localStorage, permisos por rol y acciones de negocio.
   - `js/app.js`: vistas, router por hash y eventos.
 - **Probar en local:** `cd padel-league/app && python3 -m http.server` y abrir http://localhost:8000.
-- **Desplegar:** es un sitio estático, así que se arrastra la carpeta `app/` a vercel.com/new o se corre `npx vercel deploy --prod` dentro de `app/`.
+- **Desplegar:** es un sitio estático, así que se corre `npx vercel deploy --prod` dentro de `app/`, o se arrastra la carpeta a app.netlify.com/drop.
 - **Para la versión real (B):** reemplazar `store.js` por un backend (por ejemplo, Supabase con auth y RLS por rol). `logic.js` se reutiliza tal cual.
