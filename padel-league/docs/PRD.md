@@ -145,3 +145,14 @@ Así se cumplen las reglas:
 - Validar la matriz de roles con el organizador.
 - Confirmar los valores del ranking: K, ratings iniciales, umbrales y histéresis.
 - ¿Los puntos del Americano del día (la suma de puntos para el ganador de las cervezas) también afectan al ranking, o el ranking solo usa el Elo?
+
+## 9. Implementación de la demo (v0.1)
+
+- **Ubicación:** `padel-league/app/`. Es un sitio estático en JS puro con módulos ES, sin dependencias ni build.
+  - `js/data.js`: datos de ejemplo (inventados).
+  - `js/logic.js`: lógica pura (Elo para dobles, generador del Americano, tabla del día).
+  - `js/store.js`: estado en localStorage, permisos por rol y acciones de negocio.
+  - `js/app.js`: vistas, router por hash y eventos.
+- **Probar en local:** `cd padel-league/app && python3 -m http.server` y abrir http://localhost:8000.
+- **Desplegar:** es un sitio estático, así que se arrastra la carpeta `app/` a vercel.com/new o se corre `npx vercel deploy --prod` dentro de `app/`.
+- **Para la versión real (B):** reemplazar `store.js` por un backend (por ejemplo, Supabase con auth y RLS por rol). `logic.js` se reutiliza tal cual.
