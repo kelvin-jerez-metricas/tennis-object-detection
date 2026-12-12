@@ -2,11 +2,11 @@
 import { seedState, ME, LEVEL, LEVEL_NAME, CATEGORIES, DIV_FLOOR } from './data.js';
 import { nextRound, poolsForMode, eloDelta, kFor, dayStandings, divisionForRating } from './logic.js';
 
-const KEY = 'allin-demo-v3';
+const KEY = 'allin-demo-v4';
 export let state = load();
 
 function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 3) return s; } catch {}
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 4) return s; } catch {}
   return seedState();
 }
 export function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
@@ -49,7 +49,7 @@ export function cancel(j, id = ME) {
   if (wasIn && j.waitlist.length) {
     const up = j.waitlist.shift();
     j.registered.push(up);
-    notify(`✅ ${player(up).name} pasó de la lista de espera a jugar (${fmtDate(j.date)}).`);
+    notify(`${player(up).name} pasó de la lista de espera a jugar el ${fmtDate(j.date)}`);
   }
   save();
 }
@@ -109,10 +109,10 @@ export function closeJornada(j) {
   j.podium = st.slice(0, 3).map(x => x.id);
   j.deltas = Object.fromEntries([...participants].map(id => [id, player(id).rating - before[id]]));
   j.status = 'cerrada';
-  notify(`🏆 ${player(j.podium[0]).name} ganó la jornada del ${fmtDate(j.date)}. ¡Las cervezas van por su cuenta! 🍻`);
+  notify(`${player(j.podium[0]).name} ganó la jornada del ${fmtDate(j.date)}. Las cervezas van por su cuenta 🍻`);
   if (participants.has(ME)) {
     const d = j.deltas[ME];
-    notify(`${d >= 0 ? '📈' : '📉'} Tu rating ${d >= 0 ? 'subió +' + d : 'bajó ' + d} (ahora ${me().rating}).`);
+    notify(`Tu rating ${d >= 0 ? 'subió ' + d : 'bajó ' + -d} puntos y quedó en ${me().rating}`);
   }
   save();
 }
@@ -130,7 +130,7 @@ function maybeSuggestMove(p) {
   }
   if (!to) return;
   state.requests.push({ id: 'r' + Date.now() + p.id, playerId: p.id, from: p.category, to,
-    reason: `Sugerido por el ranking: 2 jornadas seguidas para ${why} de categoría.`, status: 'pendiente', auto: true });
+    reason: `Sugerido por el ranking: 2 jornadas seguidas para ${why} de categoría`, status: 'pendiente', auto: true });
 }
 function categoryForLevel(lvl, female) {
   const opts = CATEGORIES.filter(c => LEVEL[c] === lvl);
@@ -146,7 +146,7 @@ export function resolveRequest(id, ok) {
   const r = state.requests.find(x => x.id === id);
   r.status = ok ? 'aprobada' : 'rechazada';
   if (ok) player(r.playerId).category = r.to;
-  if (r.playerId === ME) notify(ok ? `🎉 Aprobado tu cambio a ${r.to}.` : `Tu solicitud de cambio a ${r.to} fue rechazada.`);
+  if (r.playerId === ME) notify(ok ? `Aprobado tu cambio a ${r.to}` : `Tu solicitud de cambio a ${r.to} fue rechazada`);
   save();
 }
 export function setRole(id, role) { player(id).role = role; save(); }
@@ -156,7 +156,7 @@ export function createJornada({ date, venue, courts, price, mode }) {
   state.jornadas.push({ id, date, venue, status: 'abierta', courts: +courts, price: +price, mode,
     registered: [], waitlist: [], checkedIn: [], paid: [], rounds: [] });
   state.jornadas.sort((a, b) => a.date.localeCompare(b.date));
-  notify(`📝 Nueva jornada: ${fmtDate(date)}. ¡El registro está abierto!`);
+  notify(`Nueva jornada el ${fmtDate(date)}. El registro está abierto`);
   save(); return id;
 }
 

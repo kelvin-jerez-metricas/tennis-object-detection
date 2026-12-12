@@ -156,3 +156,19 @@ Así se cumplen las reglas:
 - **Probar en local:** `cd padel-league/app && python3 -m http.server` y abrir http://localhost:8000.
 - **Desplegar:** es un sitio estático, así que se corre `npx vercel deploy --prod` dentro de `app/`, o se arrastra la carpeta a app.netlify.com/drop.
 - **Para la versión real (B):** reemplazar `store.js` por un backend (por ejemplo, Supabase con auth y RLS por rol). `logic.js` se reutiliza tal cual.
+
+## 10. Dirección de diseño (v0.2)
+
+Pasada de diseño con el método de [unslop](https://github.com/heydamir/unslop), de Damir Sokolovsky ([@heydamir](https://x.com/heydamir)), licencia CC BY 4.0.
+
+- **Producto:** la app de una liga de pádel amateur en Santo Domingo, para anotarse, jugar el Americano del día y seguir el ranking.
+- **Carácter:** competitiva, de panas, al grano.
+- **Mundo:** la cancha de noche. Grama sintética, líneas blancas, la pelota lima y el marcador del club.
+- **Color:** neutros en grafito apenas oliva y **un solo acento**, el lima de la marca (`#C5DC2A`), reservado para la acción principal, el líder y el dato clave.
+- **Tipografía:** Barlow para toda la interfaz. La itálica condensada (Barlow Condensed) se usa **solo en la identidad**: el logo, el nombre de la sede y el ganador del día.
+- **Íconos:** un solo set de líneas (lucide), con trazo 1.5. Sin emojis en la interfaz; solo quedan las 🍻 del ganador, como contenido.
+- **Momentos:**
+  1. Cada partido dibujado como una cancha vista desde arriba.
+  2. El podio y la curva de rating en el ranking y el perfil.
+- **Firma:** la barra de 16 puntos (16 marcas). Aparece en cada partido, en el formulario del score y en la tabla del día (como promedio por partido).
+- **Movimiento:** una sola curva de animación. La entrada se anima solo al cambiar de pantalla, y se respeta `prefers-reduced-motion`.
